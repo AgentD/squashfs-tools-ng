@@ -416,8 +416,9 @@ static int populate_dir(int dir_fd, fstree_t *fs, tree_node_t *root,
 
 			ret = 0;
 		} else {
-			n = fstree_mknode(root, ent->d_name,
-					  strlen(ent->d_name), extra, &sb);
+			n = fstree_mknode_unsorted(root, ent->d_name,
+						   strlen(ent->d_name),
+						   extra, &sb);
 			if (n == NULL) {
 				perror("creating tree node");
 				goto fail;
@@ -472,10 +473,12 @@ static int populate_dir(int dir_fd, fstree_t *fs, tree_node_t *root,
 	}
 
 	closedir(dir);
+	fstree_sort_children(root);
 	return 0;
 fail_rdlink:
 	perror("readlink");
 fail:
+	fstree_sort_children(root);
 	closedir(dir);
 	free(extra);
 	free(prefix);

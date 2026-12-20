@@ -30,9 +30,59 @@ void fstree_insert_sorted(tree_node_t *root, tree_node_t *n)
 	}
 }
 
-tree_node_t *fstree_mknode(tree_node_t *parent, const char *name,
+static tree_node_t *merge_sorted(tree_node_t *a, tree_node_t *b)
+{
+	tree_node_t *head = NULL, **tail = &head;
+
+	while (a != NULL && b != NULL) {
+		if (strcmp(b->name, a->name) < 0) {
+			*tail = b;
+			b = b->next;
+		} else {
+			*tail = a;
+			a = a->next;
+		}
+		tail = &(*tail)->next;
+	}
+
+	*tail = (a != NULL) ? a : b;
+	return head;
+}
+
+static tree_node_t *sort_list(tree_node_t *head, size_t count)
+{
+	tree_node_t *second, *it;
+	size_t i, half;
+
+	if (count < 2)
+		return head;
+
+	half = count / 2;
+	it = head;
+	for (i = 1; i < half; ++i)
+		it = it->next;
+
+	second = it->next;
+	it->next = NULL;
+
+	return merge_sorted(sort_list(head, half),
+			    sort_list(second, count - half));
+}
+
+void fstree_sort_children(tree_node_t *root)
+{
+	tree_node_t *it;
+	size_t count = 0;
+
+	for (it = root->data.dir.children; it != NULL; it = it->next)
+		++count;
+
+	root->data.dir.children = sort_list(root->data.dir.children, count);
+}
+
+static tree_node_t *mknode(tree_node_t *parent, const char *name,
 			   size_t name_len, const char *extra,
-			   const struct stat *sb)
+			   const struct stat *sb, bool sorted)
 {
 	tree_node_t *n;
 	size_t size;
@@ -93,9 +143,29 @@ tree_node_t *fstree_mknode(tree_node_t *parent, const char *name,
 			return NULL;
 		}
 
-		fstree_insert_sorted(parent, n);
+		if (sorted) {
+			fstree_insert_sorted(parent, n);
+		} else {
+			n->parent = parent;
+			n->next = parent->data.dir.children;
+			parent->data.dir.children = n;
+		}
 		parent->link_count++;
 	}
 
 	return n;
+}
+
+tree_node_t *fstree_mknode(tree_node_t *parent, const char *name,
+			   size_t name_len, const char *extra,
+			   const struct stat *sb)
+{
+	return mknode(parent, name, name_len, extra, sb, true);
+}
+
+tree_node_t *fstree_mknode_unsorted(tree_node_t *parent, const char *name,
+				    size_t name_len, const char *extra,
+				    const struct stat *sb)
+{
+	return mknode(parent, name, name_len, extra, sb, false);
 }

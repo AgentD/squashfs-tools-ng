@@ -235,4 +235,17 @@ int fstree_resolve_hard_link(fstree_t *fs, tree_node_t *node);
 
 void fstree_insert_sorted(tree_node_t *root, tree_node_t *n);
 
+/*
+  Like fstree_mknode, but prepend the new node to the parent's children
+  instead of inserting it in sorted order (an O(n) list walk, O(n^2) for a
+  whole directory). The caller must call fstree_sort_children on the parent
+  once it is done adding nodes.
+ */
+tree_node_t *fstree_mknode_unsorted(tree_node_t *parent, const char *name,
+				    size_t name_len, const char *extra,
+				    const struct stat *sb);
+
+/* Sort the children of a directory node by name (stable merge sort). */
+void fstree_sort_children(tree_node_t *root);
+
 #endif /* FSTREE_H */
